@@ -53,6 +53,18 @@ through an explicitly validated graph. **Needs review** means Maestro could
 not prove a native match. It is not a claim that ComfyUI cannot load the file.
 No model file is downloaded automatically.
 
+When a Maestro model later needs a Hugging Face file, Maestro first looks in
+linked folders for a file with the same name, either directly in the folder
+or in the Hub's own subfolder beneath it (for example `models/vae/`). A
+candidate of 16 MiB or more is reused only when its size and SHA-256 equal
+the Hub's published LFS digest for that exact repository, revision and path.
+Maestro then links it into its own model folder instead of downloading a
+second copy. The linked folder is never changed. Without that proof (offline,
+no published digest, different bytes, or links not permitted), the file
+downloads as before. Files that a model definition fetches by URL, such as
+text encoders, are not covered by this check; link the category folder
+itself (for example `models/text_encoders`) so they are found by name.
+
 ## Import and validate a workflow
 
 Import a ComfyUI graph only when you trust its node types and the custom nodes
