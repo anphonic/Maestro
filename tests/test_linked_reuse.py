@@ -96,7 +96,10 @@ class LinkedReuseTests(unittest.TestCase):
     def test_dangling_link_is_removed_and_never_written_through(self):
         gone = self.comfy / "vae" / "moved-away.safetensors"
         self.destination.parent.mkdir(parents=True)
-        os.symlink(gone, self.destination)
+        try:
+            os.symlink(gone, self.destination)
+        except (OSError, NotImplementedError):
+            self.skipTest("File symlinks are unavailable in this environment")
         self.assertIsNone(self.reuse())
         self.assertFalse(os.path.lexists(self.destination))
         self.assertFalse(gone.exists())
