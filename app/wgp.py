@@ -3946,12 +3946,21 @@ def process_files_def(repoId = None, sourceFolderList = None, fileList = None, t
 
     def download_file(onefile, local_dir, source_folder):
         remote_name = file_name_map.get(onefile, onefile)
+        destination = os.path.join(local_dir, source_folder, onefile) if source_folder else os.path.join(local_dir, onefile)
+        # A linked folder (e.g. ComfyUI's models/vae) may already hold this
+        # exact published file under another layout. Reuse it only on a
+        # size + SHA-256 match with the Hub's LFS metadata; otherwise download.
+        from shared.utils.linked_reuse import reuse_verified_linked_file
+        if reuse_verified_linked_file(
+            repoId, revision, "/".join(p for p in (source_folder, remote_name) if p),
+            destination, fl.get_checkpoints_paths(), local_name=onefile,
+        ):
+            return
         kwargs = dict(repo_id=repoId, revision=revision, filename=remote_name, local_dir=local_dir)
         if source_folder:
             kwargs["subfolder"] = source_folder
         downloaded = hf_download_with_public_fallback(**kwargs)
         if remote_name != onefile:
-            destination = os.path.join(local_dir, source_folder, onefile) if source_folder else os.path.join(local_dir, onefile)
             # Move only after a successful complete download; never create a
             # canonical placeholder which could hide a failed first install.
             os.replace(downloaded, destination)
